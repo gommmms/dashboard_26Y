@@ -81,6 +81,12 @@
   .flow .arrow{display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:16px;}
   .empty{color:var(--faint);font-style:italic;}
 
+  .dept-section{margin-bottom:32px;}
+  .dept-section:last-child{margin-bottom:0;}
+  .dept-header{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid var(--ink);}
+  .dept-header .dept-name{font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-0.01em;}
+  .dept-header .dept-count{font-size:12px;color:var(--sub);font-weight:600;background:#f0f1f3;padding:2px 10px;border-radius:12px;}
+
   .state-msg{text-align:center;color:var(--sub);font-size:13px;padding:60px 0;}
   .state-msg.error{color:var(--hold);}
 
@@ -133,7 +139,7 @@
 const SHEET_ID = '1nLHE0Y6tJftFsJlU9czhd-VWG-HbXEk3ndZslar_jbQ';
 const GID = '0'; // 탭이 여러 개면 각 탭의 gid로 변경
 const HEADER_RANGE = 'B7:L200'; // B7:L7이 헤더, 8행부터 데이터
-const WEEK_LABEL_CELL = 'd1'; // 이 셀에 "2026년 7월 3주차"처럼 입력하면 자동 반영됨
+const WEEK_LABEL_CELL = 'B1'; // 이 셀에 "2026년 7월 3주차"처럼 입력하면 자동 반영됨
 const AUTO_REFRESH_MS = 5 * 60 * 1000; // 5분마다 자동 새로고침
 
 async function fetchWeekLabel(){
@@ -235,26 +241,57 @@ function renderList(){
     return;
   }
 
+  // 부서별로 그룹화. DEPT_ORDER에 지정된 순서 우선, 나머지는 등장 순서대로 뒤에 붙임
+  const DEPT_ORDER = ['총무', '인사'];
+  const deptGroups = new Map();
   shown.forEach(t=>{
-    const el = document.createElement('div');
-    el.className = 'task';
-    const statusClass = (t.status || '').replace(/[^\p{L}\p{N}]/gu, '');
-    el.innerHTML = `
-      <div class="task-top">
-        <span class="tag">${t.dept}</span>
-        <span class="tag">${t.cat}</span>
-        <span class="owner">${t.owner}</span>
-        <span class="title">${t.title}</span>
-        <span class="status ${statusClass}">${t.status || '-'}</span>
-        <span class="due">마감 ${t.due || '-'}</span>
-      </div>
-      ${t.desc ? `<div class="desc">${t.desc}</div>` : ""}
-      <div class="flow">
-        <div class="box last"><span class="lbl">지난주 진행</span>${t.last ? t.last : '<span class="empty">지난주 진행 내용 없음</span>'}</div>
-        <div class="arrow">→</div>
-        <div class="box next"><span class="lbl">금주 계획</span>${t.next ? t.next : '<span class="empty">금주 계획 미입력</span>'}</div>
+    const key = t.dept || '기타';
+    if(!deptGroups.has(key)) deptGroups.set(key, []);
+    deptGroups.get(key).push(t);
+  });
+
+  const deptKeys = Array.from(deptGroups.keys()).sort((a, b)=>{
+    const ia = DEPT_ORDER.indexOf(a);
+    const ib = DEPT_ORDER.indexOf(b);
+    if(ia === -1 && ib === -1) return 0;
+    if(ia === -1) return 1;
+    if(ib === -1) return -1;
+    return ia - ib;
+  });
+
+  deptKeys.forEach(deptKey=>{
+    const items = deptGroups.get(deptKey);
+
+    const section = document.createElement('div');
+    section.className = 'dept-section';
+    section.innerHTML = `
+      <div class="dept-header">
+        <span class="dept-name">${deptKey}</span>
+        <span class="dept-count">${items.length}건</span>
       </div>`;
-    list.appendChild(el);
+
+    items.forEach(t=>{
+      const el = document.createElement('div');
+      el.className = 'task';
+      const statusClass = (t.status || '').replace(/[^\p{L}\p{N}]/gu, '');
+      el.innerHTML = `
+        <div class="task-top">
+          <span class="tag">${t.cat}</span>
+          <span class="owner">${t.owner}</span>
+          <span class="title">${t.title}</span>
+          <span class="status ${statusClass}">${t.status || '-'}</span>
+          <span class="due">마감 ${t.due || '-'}</span>
+        </div>
+        ${t.desc ? `<div class="desc">${t.desc}</div>` : ""}
+        <div class="flow">
+          <div class="box last"><span class="lbl">지난주 진행</span>${t.last ? t.last : '<span class="empty">지난주 진행 내용 없음</span>'}</div>
+          <div class="arrow">→</div>
+          <div class="box next"><span class="lbl">금주 계획</span>${t.next ? t.next : '<span class="empty">금주 계획 미입력</span>'}</div>
+        </div>`;
+      section.appendChild(el);
+    });
+
+    list.appendChild(section);
   });
 }
 
