@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>2026년 7월 2주 주간업무 대시보드</title>
+<style>
+  :root{
+    --ink:#1f2937;
+    --sub:#6b7280;
+    --faint:#9aa2ad;
+    --line:#e5e8ec;
+    --bg:#f6f7f9;
+    --card:#ffffff;
+    --accent:#3b5580;
+    --accent-soft:#eef2f8;
+    --last-bg:#f4f5f7;
+    --next-bg:#eef3fb;
+    --ok:#7c8591;
+    --prog:#3b5580;
+    --wait:#a6741f;
+    --hold:#a83a3a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Pretendard','Noto Sans KR',-apple-system,BlinkMacSystemFont,'Malgun Gothic',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:40px 24px 80px;}
+
+  /* header */
+  .head-row{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-bottom:24px;}
+  h1{font-size:22px;font-weight:700;margin:0 0 6px;letter-spacing:-0.01em;}
+  .sub{color:var(--sub);font-size:13.5px;margin:0;}
+  .week-tag{font-size:12px;color:var(--accent);background:var(--accent-soft);padding:6px 12px;border-radius:20px;font-weight:600;white-space:nowrap;}
+
+  /* KPI row */
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:28px;}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 14px;text-align:center;}
+  .kpi .num{font-size:26px;font-weight:700;color:var(--ink);line-height:1.1;}
+  .kpi .lbl{font-size:11.5px;color:var(--sub);margin-top:6px;font-weight:600;}
+  .kpi.total .num{color:var(--accent);}
+  .kpi.prog .num{color:var(--prog);}
+  .kpi.wait .num{color:var(--wait);}
+
+  /* filter bar */
+  .filters{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+  .chip{border:1px solid var(--line);background:var(--card);color:var(--sub);font-size:12.5px;font-weight:600;
+        padding:7px 14px;border-radius:20px;cursor:pointer;user-select:none;transition:.15s;}
+  .chip:hover{border-color:var(--accent);color:var(--accent);}
+  .chip.active{background:var(--ink);border-color:var(--ink);color:#fff;}
+
+  /* task cards */
+  .task{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px;}
+  .task-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;}
+  .tag{font-size:11px;font-weight:700;color:var(--sub);background:#f0f1f3;padding:3px 9px;border-radius:6px;}
+  .owner{font-size:12px;color:var(--sub);font-weight:600;}
+  .title{font-size:15.5px;font-weight:700;color:var(--ink);flex:1 1 auto;min-width:160px;}
+  .due{font-size:11.5px;color:var(--faint);margin-left:auto;white-space:nowrap;}
+  .status{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:20px;}
+  .status.진행중{color:var(--prog);background:#eaf0f9;}
+  .status.완료{color:var(--ok);background:#eef0f2;}
+  .status.확인중,.status.예정{color:var(--wait);background:#faf3e6;}
+  .status.보류{color:var(--hold);background:#fbecec;}
+
+  .desc{font-size:12.5px;color:var(--sub);margin:6px 0 12px;line-height:1.55;white-space:pre-line;}
+
+  .flow{display:grid;grid-template-columns:1fr 28px 1fr;align-items:stretch;gap:0;}
+  .flow .box{border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.55;color:var(--ink);}
+  .flow .box .lbl{display:block;font-size:10.5px;font-weight:700;color:var(--sub);letter-spacing:.03em;margin-bottom:5px;}
+  .flow .last{background:var(--last-bg);}
+  .flow .next{background:var(--next-bg);}
+  .flow .arrow{display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:16px;}
+  .empty{color:var(--faint);font-style:italic;}
+
+  @media(max-width:720px){
+    .kpis{grid-template-columns:repeat(3,1fr);}
+    .kpis .kpi:nth-child(4),.kpis .kpi:nth-child(5){grid-column:span 1;}
+    .flow{grid-template-columns:1fr;}
+    .flow .arrow{transform:rotate(90deg);padding:4px 0;}
+    .due{margin-left:0;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head-row">
+    <div>
+      <h1>주간업무 대시보드</h1>
+      <p class="sub">지난주 진행 업무와 금주 계획 업무를 한눈에 확인하세요</p>
+    </div>
+    <div class="week-tag">2026년 7월 2주차</div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi total"><div class="num" id="k-total">0</div><div class="lbl">전체 업무</div></div>
+    <div class="kpi"><div class="num" id="k-done">0</div><div class="lbl">완료</div></div>
+    <div class="kpi prog"><div class="num" id="k-prog">0</div><div class="lbl">진행중</div></div>
+    <div class="kpi wait"><div class="num" id="k-wait">0</div><div class="lbl">예정·확인중</div></div>
+    <div class="kpi"><div class="num" id="k-empty">0</div><div class="lbl">금주계획 미입력</div></div>
+  </div>
+
+  <div class="filters" id="filters"></div>
+
+  <div id="list"></div>
+
+</div>
+
+<script>
+const tasks = [
+  {dept:"총무",cat:"입/퇴사",owner:"진우",title:"입사자",desc:"이메일/슬랙 계정, 자리배치도, 그룹이메일, 슬랙 그룹, 조직단위 변경",
+   last:"", next:"신규 입사자 계정/자리배치 세팅", status:"진행중", due:"상시"},
+  {dept:"총무",cat:"시설관리",owner:"진우",title:"지하주차장 출입통제 안내",
+   desc:"지하주차장 승강기홀 입·출구 전면 바닥 균열 보수 및 도색 작업\n1차 B3F,B5F: 7/17~7/19(제헌절/주말) · 2차 B4F: 7/25~7/26(주말)",
+   last:"1차(B3F,B5F) 구간 균열 보수 완료", next:"2차(B4F) 구간 보수 진행 (7/25~7/26)", status:"진행중", due:"7/26"},
+  {dept:"총무",cat:"시설관리",owner:"진우",title:"라운지 석고텍스 보수",
+   desc:"재도장 견적 약 50만원(인건비+자재비) · 시공방법: 천정 붓칠, 벽면 롤러칠 - 손상부분 덧칠",
+   last:"", next:"재도장 견적 확정 및 시공 업체 발주", status:"진행중", due:"진행중"},
+  {dept:"총무",cat:"시스템",owner:"진우",title:"GWS 갱신",
+   desc:"7월 업체 미팅, 8월 협상 및 계약 검토, 9월 내부 승인 및 계약 체결\n갱신 수량 파악: 개인/개발/팀/여분계정 등 실사용 여부 확인, 약 20개 확인 필요",
+   last:"기존 계약업체 + 3개 업체 비딩 진행", next:"7월 업체 미팅 및 1차 견적 비교", status:"진행중", due:"9/30"},
+  {dept:"총무",cat:"법인차량",owner:"진우",title:"리콜 통지 안내", desc:"284저9455 디펜더90 · 에어백 커넥터 제작 결함",
+   last:"", next:"시정조치 대상 차량 정비소 예약", status:"진행중", due:"7/3"},
+  {dept:"총무",cat:"법인차량",owner:"진우",title:"보험 갱신 (4879)", desc:"보험료 1,249,050원(렌트특약 추가), 입금 예정일 7/15",
+   last:"", next:"보험료 입금(7/15) 및 계약서류 준비", status:"진행중", due:"7/24"},
+  {dept:"총무",cat:"기타업무",owner:"진우",title:"골프회원권 이용(토탈골프)",
+   desc:"상범님 예약 접수 완료 - 예약 확정 완료 · 토탈골프 전용 체크카드 수령 → WMP 보관 및 관리",
+   last:"예약 확정 및 체크카드 수령 완료", next:"이용 완료", status:"완료", due:"완료"},
+  {dept:"총무",cat:"기타업무",owner:"성공",title:"소프트웨어 사용 현황 리포트",
+   desc:"6월 IT비용 현황 업데이트 및 청구 이슈 점검 · AWS Notion Billing 이슈 확인중(기존 570$ → 6월 1350$)",
+   last:"", next:"6월 IT비용 현황 업데이트, AWS 청구 이슈 확인", status:"진행중", due:"7/8"},
+  {dept:"총무",cat:"기타업무",owner:"성공",title:"네트워크 관련", desc:"SK브로드밴드 갱신 계약건 확인 (8/10 갱신)",
+   last:"", next:"SK브로드밴드 갱신 계약건 확인", status:"확인중", due:"8/10"},
+];
+
+document.getElementById('k-total').textContent = tasks.length;
+document.getElementById('k-done').textContent = tasks.filter(t=>t.status==='완료').length;
+document.getElementById('k-prog').textContent = tasks.filter(t=>t.status==='진행중').length;
+document.getElementById('k-wait').textContent = tasks.filter(t=>t.status==='예정'||t.status==='확인중').length;
+document.getElementById('k-empty').textContent = tasks.filter(t=>!t.next).length;
+
+const statuses = ["전체", ...Array.from(new Set(tasks.map(t=>t.status)))];
+const filterBar = document.getElementById('filters');
+let active = "전체";
+
+function render(){
+  filterBar.innerHTML = "";
+  statuses.forEach(s=>{
+    const chip = document.createElement('div');
+    chip.className = 'chip' + (s===active ? ' active' : '');
+    chip.textContent = s + (s!=="전체" ? ` (${tasks.filter(t=>t.status===s).length})` : ` (${tasks.length})`);
+    chip.onclick = ()=>{ active = s; render(); };
+    filterBar.appendChild(chip);
+  });
+
+  const list = document.getElementById('list');
+  list.innerHTML = "";
+  const shown = tasks.filter(t=> active==="전체" || t.status===active);
+  shown.forEach(t=>{
+    const el = document.createElement('div');
+    el.className = 'task';
+    el.innerHTML = `
+      <div class="task-top">
+        <span class="tag">${t.dept}</span>
+        <span class="tag">${t.cat}</span>
+        <span class="owner">${t.owner}</span>
+        <span class="title">${t.title}</span>
+        <span class="status ${t.status}">${t.status}</span>
+        <span class="due">마감 ${t.due}</span>
+      </div>
+      ${t.desc ? `<div class="desc">${t.desc}</div>` : ""}
+      <div class="flow">
+        <div class="box last"><span class="lbl">지난주 진행</span>${t.last ? t.last : '<span class="empty">지난주 진행 내용 없음</span>'}</div>
+        <div class="arrow">→</div>
+        <div class="box next"><span class="lbl">금주 계획</span>${t.next ? t.next : '<span class="empty">금주 계획 미입력</span>'}</div>
+      </div>`;
+    list.appendChild(el);
+  });
+}
+render();
+</script>
+</body>
+</html>
