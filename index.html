@@ -133,7 +133,27 @@
 const SHEET_ID = '1nLHE0Y6tJftFsJlU9czhd-VWG-HbXEk3ndZslar_jbQ';
 const GID = '0'; // 탭이 여러 개면 각 탭의 gid로 변경
 const HEADER_RANGE = 'B7:L200'; // B7:L7이 헤더, 8행부터 데이터
+const WEEK_LABEL_CELL = 'B1'; // 이 셀에 "2026년 7월 3주차"처럼 입력하면 자동 반영됨
 const AUTO_REFRESH_MS = 5 * 60 * 1000; // 5분마다 자동 새로고침
+
+async function fetchWeekLabel(){
+  try{
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${GID}&range=${WEEK_LABEL_CELL}`;
+    const res = await fetch(url);
+    const text = await res.text();
+    const jsonStart = text.indexOf('{');
+    const jsonEnd = text.lastIndexOf('}');
+    const json = JSON.parse(text.substring(jsonStart, jsonEnd + 1));
+    const cell = json.table.rows && json.table.rows[0] && json.table.rows[0].c && json.table.rows[0].c[0];
+    const label = cell ? String(cell.v ?? '').trim() : '';
+    if(label){
+      document.querySelector('.week-tag').textContent = label;
+    }
+  }catch(err){
+    console.error('주차 라벨을 불러오지 못했습니다:', err);
+    // 실패해도 기존 HTML에 적힌 기본 텍스트를 그대로 유지
+  }
+}
 
 let tasks = [];
 let active = "전체";
@@ -249,7 +269,8 @@ async function loadAndRender(){
   const btn = document.getElementById('refresh-btn');
   btn.disabled = true;
   try{
-    tasks = await fetchTasksFromSheet();
+    const [taskResult] = await Promise.all([fetchTasksFromSheet(), fetchWeekLabel()]);
+    tasks = taskResult;
     renderKpis();
     renderFilters();
     renderList();
